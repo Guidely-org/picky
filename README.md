@@ -58,6 +58,43 @@ Both Python services (ingestion and api) share **one** virtual environment at th
 
 > The first embedding call may take 15–30 seconds while the serverless model cold-starts on Hugging Face. The smoke test handles this automatically with one retry.
 
+## Running the ingestion service
+
+Start the FastAPI app (from the repo root, with the venv activated):
+
+```bash
+uvicorn ingestion.main:app --reload --port 8001
+```
+
+Trigger a crawl — `tools` is optional (omit it or pass `null` to crawl every tool in `config/seeds.yaml`):
+
+```bash
+curl -X POST http://localhost:8001/ingest/crawl \
+  -H "Content-Type: application/json" \
+  -d '{"tools": ["cursor"], "force_recrawl": false}'
+```
+
+The endpoint returns 202 immediately and runs the crawl in the background. To re-fetch pages that are already stored, pass `"force_recrawl": true`.
+
+Check progress:
+
+```bash
+curl http://localhost:8001/ingest/status
+```
+
+You'll get the in-progress flag and a breakdown of pages by status (`discovered` / `fetched` / `failed` / `skipped`).
+
+> The first full crawl may take several minutes — the docs sites for these tools link to a lot of pages, and the crawler is intentionally polite (one request at a time per host, with a delay between hits).
+
+> At this stage the ingestion service only stores raw HTML in SQLite. The pipeline that cleans, chunks, embeds, and pushes vectors to Pinecone comes in the next step.
+
+## Smoke tests
+
+Two standalone scripts that don't require the FastAPI server to be running:
+
+- `python scripts/smoke_test_embeddings.py` — verifies the HF serverless embedding endpoint works (from the scaffold step).
+- `python scripts/smoke_test_crawler.py` — wipes `ingestion.db`, crawls `https://www.cursor.com/pricing` as a single page-scope seed, and asserts the page row is stored with `status='fetched'`, `http_status=200`, and non-empty HTML.
+
 ## Project structure
 
 ```
@@ -75,4 +112,8 @@ picky/
 
 ## Status
 
-Scaffold only. This repo currently contains shared config, the embeddings client, the seed URL file, and a smoke test. The ingestion service, the chat API, and the frontend are added in subsequent steps.
+- Scaffold ✅
+- Ingestion crawler (raw HTML → SQLite) ✅
+- Ingestion pipeline (clean → chunk → embed → Pinecone) ⏳
+- Chat API ⏳
+- Frontend ⏳

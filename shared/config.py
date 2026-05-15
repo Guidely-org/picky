@@ -35,5 +35,8 @@ class Settings(BaseSettings):
     INGESTION_PORT: int = 8001
     API_PORT: int = 8000
 
+    # Ingestion storage
+    INGESTION_DB_PATH: str = "ingestion.db"
+
 
 settings = Settings()
