@@ -1,0 +1,21 @@
+# Picky — shared dependencies for both ingestion and api services.
+# Single requirements file at the repo root; install once into the shared .venv.
+
+# Web framework (used by both ingestion and api services in later prompts)
+fastapi>=0.115.0
+uvicorn[standard]>=0.30.0
+
+# RAG: embeddings, vector store, text splitting
+langchain-text-splitters>=0.3.0
+langchain-huggingface>=0.1.0
+langchain-pinecone>=0.2.0
+pinecone>=5.0.0
+
+# Scraping (used by the crawler in later prompts)
+httpx>=0.27.0
+beautifulsoup4>=4.12.0
+
+# Config / utilities
+python-dotenv>=1.0.0
+pydantic-settings>=2.5.0
+pyyaml>=6.0

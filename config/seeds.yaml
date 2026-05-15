@@ -1,0 +1,71 @@
+# Picky — seed URL configuration.
+#
+# Each tool has a list of seed URLs.
+# scope: "prefix" = recursively crawl everything under this URL's path
+# scope: "page"   = fetch only this exact URL, no recursion
+# doc_type: docs | pricing | changelog | blog | comparison
+
+tools:
+  claude-code:
+    seeds:
+      - url: https://docs.claude.com/en/docs/claude-code/overview
+        doc_type: docs
+        scope: prefix
+      - url: https://www.anthropic.com/pricing
+        doc_type: pricing
+        scope: page
+      - url: https://docs.claude.com/en/release-notes/claude-code
+        doc_type: changelog
+        scope: page
+
+  codex:
+    seeds:
+      - url: https://developers.openai.com/codex/
+        doc_type: docs
+        scope: prefix
+      - url: https://openai.com/api/pricing/
+        doc_type: pricing
+        scope: page
+
+  cursor:
+    seeds:
+      - url: https://docs.cursor.com/
+        doc_type: docs
+        scope: prefix
+      - url: https://www.cursor.com/pricing
+        doc_type: pricing
+        scope: page
+      - url: https://www.cursor.com/changelog
+        doc_type: changelog
+        scope: prefix
+
+  github-copilot:
+    seeds:
+      - url: https://docs.github.com/en/copilot
+        doc_type: docs
+        scope: prefix
+      - url: https://github.com/features/copilot/plans
+        doc_type: pricing
+        scope: page
+      - url: https://github.blog/changelog/label/copilot/
+        doc_type: changelog
+        scope: prefix
+
+# Cross-tool comparison articles. Add freely.
+comparison_articles: []
+  # Example:
+  # - url: https://some-blog.com/copilot-vs-cursor-2025
+  #   doc_type: comparison
+  #   scope: page
+
+# URL patterns to exclude during recursive crawling (regex).
+exclude_patterns:
+  - '\.pdf$'
+  - '\.zip$'
+  - '\.png$'
+  - '\.jpg$'
+  - '\.jpeg$'
+  - '\.gif$'
+  - '\.svg$'
+  - '/api/'
+  - '\?print='
