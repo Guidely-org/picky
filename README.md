@@ -86,7 +86,37 @@ You'll get the in-progress flag and a breakdown of pages by status (`discovered`
 
 > The first full crawl may take several minutes — the docs sites for these tools link to a lot of pages, and the crawler is intentionally polite (one request at a time per host, with a delay between hits).
 
-> At this stage the ingestion service only stores raw HTML in SQLite. The pipeline that cleans, chunks, embeds, and pushes vectors to Pinecone comes in the next step.
+> The crawler only stores raw HTML in SQLite. Cleaning, chunking, embedding, and Pinecone upserts happen in the pipeline (next section).
+
+## Running the pipeline
+
+Once a crawl has finished and pages are sitting in `ingestion.db` with `status='fetched'`, kick off the pipeline:
+
+```bash
+curl -X POST http://localhost:8001/ingest/index \
+  -H "Content-Type: application/json" \
+  -d '{"tools": ["cursor"], "force_reindex": false}'
+```
+
+The endpoint returns 202 immediately and runs in the background. This is the step that calls the Hugging Face Serverless Inference API for embeddings — **the first embedding call in a session may cold-start (15–30 s wait)** while the model warms up on HF's side.
+
+What the pipeline does per page:
+1. Pulls raw HTML from SQLite.
+2. Cleans it with BeautifulSoup + markdownify (drops nav/footer/scripts/etc.).
+3. Splits the markdown into chunks (~1500 chars, 150 overlap, heading-aware separators).
+4. Embeds each chunk with `Qwen/Qwen3-Embedding-0.6B` (1024-dim).
+5. Upserts vectors + metadata to Pinecone and records chunks in SQLite.
+6. Marks the page `status='indexed'` and stores a SHA256 of the cleaned text.
+
+Change detection: on the next run, if a page's cleaned-text hash matches what's stored, the pipeline skips re-embedding it (`unchanged`). Pass `"force_reindex": true` to bypass that check — useful when you change chunk size or swap the embedding model.
+
+Check vector counts:
+
+```bash
+curl http://localhost:8001/ingest/status
+```
+
+The response includes `page_counts` (with an `indexed` count) and `chunks_count` from SQLite. The Pinecone dashboard is the source of truth for the actual vector count in the index.
 
 ## Smoke tests
 
@@ -94,6 +124,7 @@ Two standalone scripts that don't require the FastAPI server to be running:
 
 - `python scripts/smoke_test_embeddings.py` — verifies the HF serverless embedding endpoint works (from the scaffold step).
 - `python scripts/smoke_test_crawler.py` — wipes `ingestion.db`, crawls `https://www.cursor.com/pricing` as a single page-scope seed, and asserts the page row is stored with `status='fetched'`, `http_status=200`, and non-empty HTML.
+- `python scripts/smoke_test_pipeline.py` — end-to-end: wipes the DB, crawls `https://docs.cursor.com/en/welcome`, runs the pipeline, then asserts the page is `indexed`, chunks landed in SQLite, and at least one vector is fetchable from Pinecone with the expected `tool_name` metadata.
 
 ## Project structure
 
@@ -114,6 +145,6 @@ picky/
 
 - Scaffold ✅
 - Ingestion crawler (raw HTML → SQLite) ✅
-- Ingestion pipeline (clean → chunk → embed → Pinecone) ⏳
+- Ingestion pipeline (clean → chunk → embed → Pinecone) ✅
 - Chat API ⏳
 - Frontend ⏳

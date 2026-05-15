@@ -11,9 +11,11 @@ langchain-huggingface>=0.1.0
 langchain-pinecone>=0.2.0
 pinecone>=5.0.0
 
-# Scraping (used by the crawler in later prompts)
+# Scraping + HTML→markdown for the cleaner
 httpx>=0.27.0
 beautifulsoup4>=4.12.0
+lxml>=5.0.0
+markdownify>=0.11
 
 # Config / utilities
 python-dotenv>=1.0.0
