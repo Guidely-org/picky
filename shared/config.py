@@ -26,6 +26,10 @@ class Settings(BaseSettings):
     RETRIEVAL_TOP_K: int = 5
     RETRIEVAL_MIN_SCORE: float = 0.4
 
+    # LLM tuning
+    LLM_MAX_NEW_TOKENS: int = 512
+    LLM_TEMPERATURE: float = 0.3
+
     # Crawler tuning
     CRAWLER_MAX_DEPTH: int = 5
     CRAWLER_REQUEST_DELAY_SECONDS: float = 0.5

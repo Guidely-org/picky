@@ -118,6 +118,46 @@ curl http://localhost:8001/ingest/status
 
 The response includes `page_counts` (with an `indexed` count) and `chunks_count` from SQLite. The Pinecone dashboard is the source of truth for the actual vector count in the index.
 
+## Running the chat API
+
+Once the index is populated, start the chat API (separate from the ingestion service):
+
+```bash
+uvicorn api.main:app --reload --port 8000
+```
+
+On startup the app runs `pinecone.verify_index()` and instantiates the generator, so misconfiguration fails loud and early. The **first** `/chat` request may still wait 15–30 s for the HF generation model (`Qwen/Qwen3-4B-Instruct-2507`) to cold-start on serverless inference — the generator retries once automatically on a 503.
+
+Ask a question:
+
+```bash
+curl -X POST http://localhost:8000/chat \
+  -H "Content-Type: application/json" \
+  -d '{"question": "Does Cursor have a free tier?"}'
+```
+
+Restrict retrieval to a subset of tools (any of `claude-code`, `codex`, `cursor`, `github-copilot`):
+
+```bash
+curl -X POST http://localhost:8000/chat \
+  -H "Content-Type: application/json" \
+  -d '{"question": "How does it handle a monorepo?", "tools": ["cursor", "claude-code"]}'
+```
+
+Response shape:
+
+```json
+{
+  "answer": "...",
+  "sources": [
+    {"tool_name": "cursor", "page_title": "...", "source_url": "...", "section_heading": "...", "score": 0.78}
+  ],
+  "fallback": false
+}
+```
+
+`fallback: true` means retrieval couldn't find anything above `RETRIEVAL_MIN_SCORE` (default 0.4). In that case the LLM is **not** called — the answer is a fixed "I don't have enough information" message and `sources` is empty. Tune `RETRIEVAL_MIN_SCORE` in `.env` if you want a stricter or looser threshold.
+
 ## Smoke tests
 
 Two standalone scripts that don't require the FastAPI server to be running:
@@ -125,6 +165,7 @@ Two standalone scripts that don't require the FastAPI server to be running:
 - `python scripts/smoke_test_embeddings.py` — verifies the HF serverless embedding endpoint works (from the scaffold step).
 - `python scripts/smoke_test_crawler.py` — wipes `ingestion.db`, crawls `https://www.cursor.com/pricing` as a single page-scope seed, and asserts the page row is stored with `status='fetched'`, `http_status=200`, and non-empty HTML.
 - `python scripts/smoke_test_pipeline.py` — end-to-end: wipes the DB, crawls `https://docs.cursor.com/en/welcome`, runs the pipeline, then asserts the page is `indexed`, chunks landed in SQLite, and at least one vector is fetchable from Pinecone with the expected `tool_name` metadata.
+- `python scripts/smoke_test_chat.py` — exercises the chat API in-process via FastAPI's `TestClient`. Hits `/health`, an in-domain question, an off-topic question (expects fallback), and a tools-filtered question. **Requires the Pinecone index to already be populated** — run the ingestion crawl + index first, otherwise the in-domain question will trip the fallback branch.
 
 ## Project structure
 
@@ -146,5 +187,5 @@ picky/
 - Scaffold ✅
 - Ingestion crawler (raw HTML → SQLite) ✅
 - Ingestion pipeline (clean → chunk → embed → Pinecone) ✅
-- Chat API ⏳
+- Chat API ✅
 - Frontend ⏳
