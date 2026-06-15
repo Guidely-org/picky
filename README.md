@@ -66,17 +66,15 @@ Start the FastAPI app (from the repo root, with the venv activated):
 uvicorn ingestion.main:app --reload --port 8001
 ```
 
-Trigger a crawl — `tools` is optional (omit it or pass `null` to crawl every tool in `config/seeds.yaml`):
+Trigger a crawl — every tool in `config/seeds.yaml` is crawled:
 
 ```bash
-curl -X POST http://localhost:8001/ingest/crawl \
-  -H "Content-Type: application/json" \
-  -d '{"tools": ["cursor"], "force_recrawl": false}'
+curl -X POST http://localhost:8001/ingest/crawl
 ```
 
-The endpoint returns 202 immediately and runs the crawl in the background. To re-fetch pages that are already stored, pass `"force_recrawl": true`.
+The endpoint returns 202 immediately and runs the crawl in the background. When it finishes, a summary banner is printed to the uvicorn console — you don't have to poll the status endpoint to know it's done. If you want to re-crawl from scratch, delete `ingestion.db` and trigger again.
 
-Check progress:
+Check progress while it's running:
 
 ```bash
 curl http://localhost:8001/ingest/status
@@ -93,12 +91,10 @@ You'll get the in-progress flag and a breakdown of pages by status (`discovered`
 Once a crawl has finished and pages are sitting in `ingestion.db` with `status='fetched'`, kick off the pipeline:
 
 ```bash
-curl -X POST http://localhost:8001/ingest/index \
-  -H "Content-Type: application/json" \
-  -d '{"tools": ["cursor"], "force_reindex": false}'
+curl -X POST http://localhost:8001/ingest/index
 ```
 
-The endpoint returns 202 immediately and runs in the background. This is the step that calls the Hugging Face Serverless Inference API for embeddings — **the first embedding call in a session may cold-start (15–30 s wait)** while the model warms up on HF's side.
+The endpoint returns 202 immediately and runs in the background. When it finishes, a summary banner is printed to the uvicorn console. This is the step that calls the Hugging Face Serverless Inference API for embeddings — **the first embedding call in a session may cold-start (15–30 s wait)** while the model warms up on HF's side.
 
 What the pipeline does per page:
 1. Pulls raw HTML from SQLite.
@@ -108,7 +104,7 @@ What the pipeline does per page:
 5. Upserts vectors + metadata to Pinecone and records chunks in SQLite.
 6. Marks the page `status='indexed'` and stores a SHA256 of the cleaned text.
 
-Change detection: on the next run, if a page's cleaned-text hash matches what's stored, the pipeline skips re-embedding it (`unchanged`). Pass `"force_reindex": true` to bypass that check — useful when you change chunk size or swap the embedding model.
+The pipeline only picks up pages with `status='fetched'`. Pages already marked `indexed` are skipped — if you want to rebuild the index from scratch, delete `ingestion.db` and re-run crawl + index.
 
 Check vector counts:
 

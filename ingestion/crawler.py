@@ -27,7 +27,6 @@ from ingestion.db import (
     mark_page_fetched,
     mark_page_skipped,
     page_exists,
-    reset_page_to_discovered,
     upsert_page_discovered,
 )
 
@@ -80,25 +79,19 @@ class Crawler:
 
     # ---- public API ------------------------------------------------------
 
-    def run(
-        self,
-        tools_filter: list[str] | None = None,
-        force_recrawl: bool = False,
-    ) -> dict:
+    def run(self) -> dict:
         start = time.monotonic()
 
-        seeds = self._select_seeds(tools_filter)
         queue: deque[_QueueItem] = deque()
-
-        for seed in seeds:
-            self._enqueue_seed(seed, queue, force_recrawl=force_recrawl)
+        for seed in self._seeds_config.seeds:
+            self._enqueue_seed(seed, queue)
 
         summary = {"discovered": 0, "fetched": 0, "failed": 0, "skipped": 0}
 
         try:
             while queue:
                 item = queue.popleft()
-                self._process(item, queue, summary, force_recrawl=force_recrawl)
+                self._process(item, queue, summary)
         finally:
             self._http.close()
 
@@ -124,19 +117,7 @@ class Crawler:
 
     # ---- internals -------------------------------------------------------
 
-    def _select_seeds(self, tools_filter: list[str] | None) -> list["Seed"]:
-        if not tools_filter:
-            return list(self._seeds_config.seeds)
-        keep = set(tools_filter)
-        return [s for s in self._seeds_config.seeds if s.tool_name in keep]
-
-    def _enqueue_seed(
-        self,
-        seed: "Seed",
-        queue: deque[_QueueItem],
-        *,
-        force_recrawl: bool,
-    ) -> None:
+    def _enqueue_seed(self, seed: "Seed", queue: deque[_QueueItem]) -> None:
         upsert_page_discovered(
             url=seed.url,
             tool_name=seed.tool_name,
@@ -145,9 +126,6 @@ class Crawler:
             seed_scope=seed.scope,
             depth=0,
         )
-        if force_recrawl:
-            reset_page_to_discovered(seed.url)
-
         queue.append(
             _QueueItem(
                 url=seed.url,
@@ -164,14 +142,9 @@ class Crawler:
         item: _QueueItem,
         queue: deque[_QueueItem],
         summary: dict,
-        *,
-        force_recrawl: bool,
     ) -> None:
         existing_status = self._lookup_status(item.url)
-        if (
-            existing_status in {"fetched", "failed", "skipped"}
-            and not force_recrawl
-        ):
+        if existing_status in {"fetched", "failed", "skipped"}:
             return
 
         if not self._robots_allows(item.url):

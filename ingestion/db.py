@@ -192,23 +192,6 @@ def page_exists(url: str) -> bool:
         return cur.fetchone() is not None
 
 
-def reset_page_to_discovered(url: str) -> None:
-    with get_connection() as conn:
-        conn.execute(
-            """
-            UPDATE pages
-            SET status = 'discovered',
-                http_status = NULL,
-                raw_html = NULL,
-                raw_content_hash = NULL,
-                error_message = NULL,
-                last_crawled_at = NULL
-            WHERE url = ?
-            """,
-            (url,),
-        )
-
-
 def mark_page_indexed(url: str, clean_text_hash: str) -> None:
     with get_connection() as conn:
         conn.execute(
@@ -222,21 +205,11 @@ def mark_page_indexed(url: str, clean_text_hash: str) -> None:
         )
 
 
-def get_pages_to_index(
-    tools_filter: list[str] | None, force_reindex: bool
-) -> list[sqlite3.Row]:
-    statuses = ("fetched", "indexed") if force_reindex else ("fetched",)
-    placeholders = ",".join("?" for _ in statuses)
-    params: list = list(statuses)
-
-    sql = f"SELECT * FROM pages WHERE status IN ({placeholders})"
-    if tools_filter:
-        tool_placeholders = ",".join("?" for _ in tools_filter)
-        sql += f" AND tool_name IN ({tool_placeholders})"
-        params.extend(tools_filter)
-
+def get_pages_to_index() -> list[sqlite3.Row]:
     with get_connection() as conn:
-        return conn.execute(sql, params).fetchall()
+        return conn.execute(
+            "SELECT * FROM pages WHERE status = 'fetched'"
+        ).fetchall()
 
 
 def insert_chunks(rows: list[dict]) -> None:

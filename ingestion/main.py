@@ -7,7 +7,6 @@ from threading import Lock
 
 from fastapi import BackgroundTasks, FastAPI, HTTPException, status
 from fastapi.middleware.cors import CORSMiddleware
-from pydantic import BaseModel
 
 from ingestion.crawler import Crawler
 from ingestion.db import count_chunks, count_pages_by_status, init_db
@@ -46,30 +45,34 @@ def _startup() -> None:
     app.state.seeds_config = load_seeds_config()
 
 
-class CrawlRequest(BaseModel):
-    tools: list[str] | None = None
-    force_recrawl: bool = False
+def _banner(title: str, summary: dict) -> None:
+    bar = "=" * 60
+    body = ", ".join(f"{k}={v}" for k, v in summary.items())
+    print(f"\n{bar}\n{title}\n  {body}\n{bar}\n", flush=True)
 
 
-class IndexRequest(BaseModel):
-    tools: list[str] | None = None
-    force_reindex: bool = False
-
-
-def _run_crawl(tools: list[str] | None, force_recrawl: bool) -> None:
+def _run_crawl() -> None:
     global _crawl_in_progress
     try:
         crawler = Crawler(settings, app.state.seeds_config)
-        crawler.run(tools_filter=tools, force_recrawl=force_recrawl)
+        summary = crawler.run()
+        _banner("Crawl complete. Next: POST /ingest/index", summary)
+    except Exception as exc:  # noqa: BLE001
+        print(f"\nCrawl failed: {type(exc).__name__}: {exc}\n", flush=True)
+        raise
     finally:
         with _crawl_lock:
             _crawl_in_progress = False
 
 
-def _run_index(tools: list[str] | None, force_reindex: bool) -> None:
+def _run_index() -> None:
     global _index_in_progress
     try:
-        pipeline.run(tools_filter=tools, force_reindex=force_reindex)
+        summary = pipeline.run()
+        _banner("Index complete. Pinecone is now populated.", summary)
+    except Exception as exc:  # noqa: BLE001
+        print(f"\nIndex failed: {type(exc).__name__}: {exc}\n", flush=True)
+        raise
     finally:
         with _index_lock:
             _index_in_progress = False
@@ -81,7 +84,7 @@ def health() -> dict[str, str]:
 
 
 @app.post("/ingest/crawl", status_code=status.HTTP_202_ACCEPTED)
-def trigger_crawl(req: CrawlRequest, background_tasks: BackgroundTasks) -> dict:
+def trigger_crawl(background_tasks: BackgroundTasks) -> dict:
     global _crawl_in_progress
     with _crawl_lock:
         if _crawl_in_progress:
@@ -92,16 +95,12 @@ def trigger_crawl(req: CrawlRequest, background_tasks: BackgroundTasks) -> dict:
             )
         _crawl_in_progress = True
 
-    background_tasks.add_task(_run_crawl, req.tools, req.force_recrawl)
-    return {
-        "message": "crawl started",
-        "tools": req.tools,
-        "force_recrawl": req.force_recrawl,
-    }
+    background_tasks.add_task(_run_crawl)
+    return {"message": "crawl started"}
 
 
 @app.post("/ingest/index", status_code=status.HTTP_202_ACCEPTED)
-def trigger_index(req: IndexRequest, background_tasks: BackgroundTasks) -> dict:
+def trigger_index(background_tasks: BackgroundTasks) -> dict:
     global _index_in_progress
     with _index_lock:
         if _index_in_progress:
@@ -112,12 +111,8 @@ def trigger_index(req: IndexRequest, background_tasks: BackgroundTasks) -> dict:
             )
         _index_in_progress = True
 
-    background_tasks.add_task(_run_index, req.tools, req.force_reindex)
-    return {
-        "message": "index started",
-        "tools": req.tools,
-        "force_reindex": req.force_reindex,
-    }
+    background_tasks.add_task(_run_index)
+    return {"message": "index started"}
 
 
 @app.get("/ingest/status")

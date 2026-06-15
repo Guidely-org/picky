@@ -54,26 +54,20 @@ class IngestionPipeline:
         self._embeddings = embeddings
         self._pinecone = pinecone
 
-    def run(
-        self,
-        tools_filter: list[str] | None = None,
-        force_reindex: bool = False,
-    ) -> dict:
+    def run(self) -> dict:
         start = time.monotonic()
-        rows = get_pages_to_index(tools_filter, force_reindex)
-        counts = {"indexed": 0, "unchanged": 0, "failed": 0}
+        rows = get_pages_to_index()
+        counts = {"indexed": 0, "failed": 0}
 
         for row in rows:
-            outcome = self._index_page(row, force_reindex=force_reindex)
+            outcome = self._index_page(row)
             counts[outcome] += 1
 
         counts["duration_seconds"] = round(time.monotonic() - start, 2)
         logger.info("pipeline summary: %s", counts)
         return counts
 
-    def _index_page(
-        self, page_row: sqlite3.Row, *, force_reindex: bool
-    ) -> str:
+    def _index_page(self, page_row: sqlite3.Row) -> str:
         url = page_row["url"]
         raw_html = page_row["raw_html"]
         if not raw_html:
@@ -88,18 +82,11 @@ class IngestionPipeline:
 
         new_hash = compute_text_hash(clean_markdown)
 
-        if not force_reindex and page_row["clean_text_hash"] == new_hash:
-            # Same content as last index; transition status to 'indexed' in
-            # case the row was still 'fetched' from a prior run.
-            mark_page_indexed(url, new_hash)
-            logger.debug("unchanged: %s", url)
-            return "unchanged"
-
         try:
             self._reindex_page(page_row, page_title, clean_markdown, new_hash)
         except Exception:  # noqa: BLE001
             # Leave status untouched so the next run retries this page.
-            logger.exception("re-index failed for %s", url)
+            logger.exception("index failed for %s", url)
             return "failed"
 
         logger.info("indexed: %s", url)
