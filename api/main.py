@@ -3,9 +3,11 @@
 from __future__ import annotations
 
 import logging
+from pathlib import Path
 
 from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
 from api.generator import Generator
@@ -126,3 +128,15 @@ def chat(req: ChatRequest) -> ChatResponse:
 
     sources = _dedupe_sources(chunks)
     return ChatResponse(answer=answer, sources=sources, fallback=False)
+
+
+# Static frontend mount. Must come after route definitions so /chat and /health
+# take priority over StaticFiles' catch-all. The is_dir() guard means the API
+# still starts when frontend/ is absent (useful in CI).
+frontend_dir = Path(__file__).resolve().parent.parent / "frontend"
+if frontend_dir.is_dir():
+    app.mount(
+        "/",
+        StaticFiles(directory=str(frontend_dir), html=True),
+        name="frontend",
+    )

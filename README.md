@@ -158,6 +158,14 @@ Response shape:
 
 `fallback: true` means retrieval couldn't find anything above `RETRIEVAL_MIN_SCORE` (default 0.4). In that case the LLM is **not** called — the answer is a fixed "I don't have enough information" message and `sources` is empty. Tune `RETRIEVAL_MIN_SCORE` in `.env` if you want a stricter or looser threshold.
 
+## Opening the UI
+
+With the chat API running, open **http://localhost:8000/** in a browser. The same FastAPI app that serves `/chat` also serves the UI from `frontend/index.html` as static files — no separate frontend server, no build step.
+
+The empty state shows four clickable example prompts; clicking one submits immediately. You can also type a custom question and press Enter (Shift + Enter inserts a newline). Each answer comes back with up to 5 source pills linking to the official docs / pricing / changelog pages used to ground it.
+
+> **Heads-up:** the Pinecone index must be populated first (run the ingestion crawl + pipeline). With an empty index every question will hit the fallback branch and render with a subtle amber warning style.
+
 ## Smoke tests
 
 Two standalone scripts that don't require the FastAPI server to be running:
@@ -188,4 +196,6 @@ picky/
 - Ingestion crawler (raw HTML → SQLite) ✅
 - Ingestion pipeline (clean → chunk → embed → Pinecone) ✅
 - Chat API ✅
-- Frontend ⏳
+- Frontend ✅
+
+Remaining: end-to-end polish, README walkthrough, and the example flow tying everything together (prompt 6).
