@@ -8,35 +8,77 @@
 tools:
   claude-code:
     seeds:
-      - url: https://docs.claude.com/en/docs/claude-code/overview
+      - url: https://code.claude.com/docs/en/overview
         doc_type: docs
         scope: prefix
-      - url: https://www.anthropic.com/pricing
+      - url: https://code.claude.com/docs/en/agents
+        doc_type: docs
+        scope: prefix
+      - url: https://code.claude.com/docs/en/admin-setup
+        doc_type: docs
+        scope: prefix
+      - url: https://code.claude.com/docs/en/settings
+        doc_type: docs
+        scope: prefix
+      - url: https://code.claude.com/docs/en/cli-reference
+        doc_type: docs
+        scope: prefix
+      - url: https://code.claude.com/docs/en/agent-sdk/overview
+        doc_type: docs
+        scope: prefix
+      - url: https://code.claude.com/docs/en/whats-new
+        doc_type: docs
+        scope: prefix
+      - url: https://code.claude.com/docs/en/legal-and-compliance
+        doc_type: docs
+        scope: prefix
+      - url: https://www.anthropic.com/engineering
+        doc_type: blog
+        scope: prefix
+      - url: https://www.anthropic.com/research
+        doc_type: papers
+        scope: prefix
+      - url: https://claude.com/pricing
         doc_type: pricing
         scope: page
-      - url: https://docs.claude.com/en/release-notes/claude-code
+      - url: https://github.com/anthropics/claude-code/blob/main/CHANGELOG.md
         doc_type: changelog
         scope: page
 
   codex:
     seeds:
-      - url: https://developers.openai.com/codex/
+      - url: https://developers.openai.com/codex
         doc_type: docs
         scope: prefix
+      - url: https://developers.openai.com/blog
+        doc_type: blog
+        scope: prefix
+      - url: https://developers.openai.com/codex/use-cases
+        doc_type: use-cases
+        scope: prefix
+      - url: https://developers.openai.com/codex/changelog
+        doc_type: changelog
+        scope: page
       - url: https://openai.com/api/pricing/
         doc_type: pricing
         scope: page
 
   cursor:
     seeds:
-      - url: https://docs.cursor.com/
+      - url: https://cursor.com/docs
         doc_type: docs
         scope: prefix
-      - url: https://www.cursor.com/pricing
+      - url: https://cursor.com/pricing
         doc_type: pricing
         scope: page
-      - url: https://www.cursor.com/changelog
+      - url: https://cursor.com/changelog
         doc_type: changelog
+        scope: prefix
+      - url: https://cursor.com/help
+        doc_type: Help
+        scope: prefix
+      - url: https://cursor.com/blog
+        doc_type: Blog
         scope: prefix
 
   github-copilot:
@@ -50,13 +92,35 @@ tools:
       - url: https://github.blog/changelog/label/copilot/
         doc_type: changelog
         scope: prefix
+      - url: https://penchan.co/en/ai/coding/ai-coding-tools-comparison
+        doc_type: changelog
+        scope: prefix
 
 # Cross-tool comparison articles. Add freely.
 comparison_articles: []
   # Example:
-  # - url: https://some-blog.com/copilot-vs-cursor-2025
-  #   doc_type: comparison
-  #   scope: page
+  - url: https://builtin.com/articles/claude-code-codex-cursor-github-copilot-comparison
+    doc_type: comparison
+    scope: page
+  - url: https://uvik.net/blog/claude-code-vs-cursor-vs-copilot-vs-codex-2026/
+    doc_type: comparison
+    scope: page
+  - url: https://www.nxcode.io/resources/news/cursor-vs-claude-code-vs-github-copilot-2026-ultimate-comparison
+    doc_type: comparison
+    scope: page
+  - url: https://aiviewer.ai/guides/best-ai-coding-tools-compared/
+    doc_type: comparison
+    scope: page
+  - url: https://artificialanalysis.ai/agents/coding-agents
+    doc_type: comparison
+    scope: page
+  - url: https://www.sitepoint.com/claude-code-vs-cursor-vs-copilot-the-2026-developer-comparison
+    doc_type: comparison
+    scope: page
+  - url: http://clarista.io/blog/claude-code-vs-cursor-vs-codex
+    doc_type: comparison
+    scope: page
+
 
 # URL patterns to exclude during recursive crawling (regex).
 exclude_patterns:
