@@ -1,4 +1,4 @@
-# Picky — seed URL configuration.
+# Picky — seed URL configuration - Test see file - fewer urls - will take less time to crawl
 #
 # Each tool has a list of seed URLs.
 # scope: "prefix" = recursively crawl everything under this URL's path
@@ -8,36 +8,24 @@
 tools:
   claude-code:
     seeds:
-      - url: https://code.claude.com/docs/en/overview
-        doc_type: docs
-        scope: prefix
       - url: https://claude.com/pricing
         doc_type: pricing
         scope: page
 
   codex:
     seeds:
-      - url: https://developers.openai.com/codex
-        doc_type: docs
-        scope: prefix
       - url: https://openai.com/api/pricing/
         doc_type: pricing
         scope: page
 
   cursor:
     seeds:
-      - url: https://cursor.com/docs
-        doc_type: docs
-        scope: prefix
       - url: https://cursor.com/pricing
         doc_type: pricing
         scope: page
 
   github-copilot:
     seeds:
-      - url: https://docs.github.com/en/copilot
-        doc_type: docs
-        scope: prefix
       - url: https://github.com/features/copilot/plans
         doc_type: pricing
         scope: page
@@ -48,7 +36,26 @@ comparison_articles:
   - url: https://builtin.com/articles/claude-code-codex-cursor-github-copilot-comparison
     doc_type: comparison
     scope: page
-    
+  - url: https://uvik.net/blog/claude-code-vs-cursor-vs-copilot-vs-codex-2026/
+    doc_type: comparison
+    scope: page
+  - url: https://www.nxcode.io/resources/news/cursor-vs-claude-code-vs-github-copilot-2026-ultimate-comparison
+    doc_type: comparison
+    scope: page
+  - url: https://aiviewer.ai/guides/best-ai-coding-tools-compared/
+    doc_type: comparison
+    scope: page
+  - url: https://artificialanalysis.ai/agents/coding-agents
+    doc_type: comparison
+    scope: page
+  - url: https://www.sitepoint.com/claude-code-vs-cursor-vs-copilot-the-2026-developer-comparison
+    doc_type: comparison
+    scope: page
+  - url: http://clarista.io/blog/claude-code-vs-cursor-vs-codex
+    doc_type: comparison
+    scope: page
+
+
 # URL patterns to exclude during recursive crawling (regex).
 exclude_patterns:
   - '\.pdf$'

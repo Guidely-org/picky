@@ -60,6 +60,9 @@ def _pick_main_container(soup: BeautifulSoup) -> Tag:
 
 
 def _looks_like_boilerplate(tag: Tag) -> bool:
+    # Decomposed tags have ``attrs is None``; treat them as non-boilerplate.
+    if not getattr(tag, "attrs", None):
+        return False
     classes = tag.get("class") or []
     if not classes:
         return False
@@ -72,6 +75,10 @@ def _strip_noise(container: Tag) -> None:
         for node in container.find_all(tag_name):
             node.decompose()
     for node in list(container.find_all(True)):
+        # A previous iteration may have decomposed this node as part of an
+        # ancestor's subtree; decomposed tags have ``attrs is None``.
+        if node._decomposed:
+            continue
         if _looks_like_boilerplate(node):
             node.decompose()
 
