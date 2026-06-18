@@ -13,7 +13,7 @@ class Settings(BaseSettings):
 
     # Hugging Face serverless inference
     HF_TOKEN: str
-    HF_EMBEDDING_MODEL: str = "Qwen/Qwen3-Embedding-0.6B"
+    HF_EMBEDDING_MODEL: str = "BAAI/bge-large-en-v1.5"
     HF_GENERATION_MODEL: str = "Qwen/Qwen3-4B-Instruct-2507"
 
     # Pinecone

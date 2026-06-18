@@ -20,6 +20,7 @@ dist/
 
 # SQLite databases
 *.db
+ingestion.*
 *.sqlite
 *.sqlite3
 
@@ -30,3 +31,5 @@ dist/
 # OS
 .DS_Store
 Thumbs.db
+
+# prod-seed.yaml

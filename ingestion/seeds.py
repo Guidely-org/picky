@@ -10,7 +10,7 @@ import yaml
 from ingestion.crawler import normalize_url
 
 VALID_SCOPES = {"prefix", "page"}
-VALID_DOC_TYPES = {"docs", "pricing", "changelog", "blog", "comparison"}
+VALID_DOC_TYPES = {"docs", "pricing", "changelog", "blog", "comparison", "research", "use-cases", "help"}
 
 
 @dataclass(frozen=True)

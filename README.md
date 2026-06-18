@@ -19,7 +19,7 @@ Every answer is grounded in retrieved chunks from the official sources, with cit
 - FastAPI for the ingestion service and the chat API
 - LangChain (text splitters, HF embeddings wrapper, Pinecone vector store) — used lightly; orchestration is plain Python
 - Pinecone Serverless (cosine, single namespace, metadata filtering)
-- Hugging Face Serverless Inference API for embeddings (`Qwen/Qwen3-Embedding-0.6B`, 1024-dim) and generation (`Qwen/Qwen3-4B-Instruct-2507`)
+- Hugging Face Serverless Inference API for embeddings (`BAAI/bge-large-en-v1.5`, 1024-dim) and generation (`Qwen/Qwen3-4B-Instruct-2507`)
 - SQLite (stdlib `sqlite3`) for crawl bookkeeping
 - BeautifulSoup4 + httpx for crawling
 
