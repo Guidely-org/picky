@@ -1,9 +1,9 @@
 (() => {
-  const TOOL_DOT_CLASS = {
-    "claude-code": "bg-amber-500",
-    codex: "bg-emerald-500",
-    cursor: "bg-sky-500",
-    "github-copilot": "bg-purple-500",
+  const TOOL_DOT_COLOR = {
+    "claude-code": "#f59e0b",
+    codex: "#10b981",
+    cursor: "#0ea5e9",
+    "github-copilot": "#a855f7",
   };
 
   const EXAMPLES = [
@@ -45,8 +45,117 @@
     return str.length > max ? str.slice(0, max - 1) + "…" : str;
   }
 
-  function dotClassFor(toolName) {
-    return TOOL_DOT_CLASS[toolName] || "bg-slate-400";
+  function dotColorFor(toolName) {
+    return TOOL_DOT_COLOR[toolName] || "#94a3b8";
+  }
+
+  // Inline markdown on an already HTML-escaped string: code spans, links,
+  // bold, italic. Code spans are pulled out first so their contents aren't
+  // re-interpreted; links are restricted to http(s)/relative URLs.
+  function formatSpans(text) {
+    return text
+      .replace(
+        /\[([^\]]+)\]\((https?:\/\/[^\s)]+|\/[^\s)]*)\)/g,
+        (_m, label, url) =>
+          `<a href="${url}" target="_blank" rel="noopener noreferrer">${label}</a>`,
+      )
+      .replace(/\*\*([^*]+?)\*\*/g, "<strong>$1</strong>")
+      .replace(/__([^_]+?)__/g, "<strong>$1</strong>")
+      .replace(/(^|[^*])\*([^*\n]+?)\*(?!\*)/g, "$1<em>$2</em>")
+      .replace(/(^|[^_\w])_([^_\n]+?)_(?![_\w])/g, "$1<em>$2</em>");
+  }
+
+  function renderInline(text) {
+    // Split on `code spans` so their contents aren't treated as markdown,
+    // then apply link/bold/italic formatting only to the non-code segments.
+    return text
+      .split(/(`[^`]+`)/g)
+      .map((part) =>
+        part.length > 1 && part.startsWith("`") && part.endsWith("`")
+          ? `<code>${part.slice(1, -1)}</code>`
+          : formatSpans(part),
+      )
+      .join("");
+  }
+
+  // Minimal, dependency-free markdown → HTML for assistant answers.
+  // Escapes first (XSS-safe), then handles fenced code, headings, ordered
+  // and unordered lists, and paragraphs. Inline styling via renderInline.
+  function renderMarkdown(source) {
+    const lines = escapeHtml(String(source || "").trim()).split("\n");
+    const html = [];
+    const para = [];
+    let i = 0;
+
+    const flushPara = () => {
+      if (para.length) {
+        html.push(`<p>${renderInline(para.join(" "))}</p>`);
+        para.length = 0;
+      }
+    };
+
+    while (i < lines.length) {
+      const line = lines[i];
+
+      if (/^```/.test(line)) {
+        flushPara();
+        const code = [];
+        i++;
+        while (i < lines.length && !/^```\s*$/.test(lines[i])) {
+          code.push(lines[i]);
+          i++;
+        }
+        i++; // closing fence
+        html.push(`<pre><code>${code.join("\n")}</code></pre>`);
+        continue;
+      }
+
+      const heading = line.match(/^(#{1,6})\s+(.*)$/);
+      if (heading) {
+        flushPara();
+        html.push(`<h3>${renderInline(heading[2])}</h3>`);
+        i++;
+        continue;
+      }
+
+      if (/^\s*[-*+]\s+/.test(line)) {
+        flushPara();
+        const items = [];
+        while (i < lines.length && /^\s*[-*+]\s+/.test(lines[i])) {
+          items.push(
+            `<li>${renderInline(lines[i].replace(/^\s*[-*+]\s+/, ""))}</li>`,
+          );
+          i++;
+        }
+        html.push(`<ul>${items.join("")}</ul>`);
+        continue;
+      }
+
+      if (/^\s*\d+\.\s+/.test(line)) {
+        flushPara();
+        const items = [];
+        while (i < lines.length && /^\s*\d+\.\s+/.test(lines[i])) {
+          items.push(
+            `<li>${renderInline(lines[i].replace(/^\s*\d+\.\s+/, ""))}</li>`,
+          );
+          i++;
+        }
+        html.push(`<ol>${items.join("")}</ol>`);
+        continue;
+      }
+
+      if (/^\s*$/.test(line)) {
+        flushPara();
+        i++;
+        continue;
+      }
+
+      para.push(line.trim());
+      i++;
+    }
+
+    flushPara();
+    return html.join("");
   }
 
   function renderEmptyState() {
@@ -97,25 +206,27 @@
     if (!sources || sources.length === 0) return "";
     const pills = sources
       .map((s) => {
-        const tool = s.tool_name || "";
-        const dotClass = dotClassFor(tool);
+        const color = dotColorFor(s.tool_name || "");
         const title = truncate(s.page_title || s.source_url || "source", 50);
         const url = s.source_url || "#";
         return `
-          <a
-            href="${escapeAttr(url)}"
-            target="_blank"
-            rel="noopener noreferrer"
-            class="inline-flex max-w-full items-center gap-1.5 truncate rounded-full border border-slate-200 bg-white px-2.5 py-1 text-[12px] text-slate-600 shadow-sm transition hover:border-indigo-200 hover:text-indigo-700"
-          >
-            <span class="h-2 w-2 shrink-0 rounded-full ${dotClass}" aria-hidden="true"></span>
-            <span class="truncate">${escapeHtml(title)}</span>
-            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" class="h-3 w-3 shrink-0 text-slate-400" aria-hidden="true"><path d="M11 3a1 1 0 1 0 0 2h2.6L8.3 10.3a1 1 0 1 0 1.4 1.4L15 6.4V9a1 1 0 1 0 2 0V4a1 1 0 0 0-1-1Zm-6 2a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2v-3a1 1 0 1 0-2 0v3H5V7h3a1 1 0 1 0 0-2Z"/></svg>
+          <a class="source-pill" href="${escapeAttr(url)}" target="_blank" rel="noopener noreferrer">
+            <span class="dot" style="background:${color}" aria-hidden="true"></span>
+            <span class="label">${escapeHtml(title)}</span>
           </a>
         `;
       })
       .join("");
-    return `<div class="mt-2 flex flex-wrap gap-1.5">${pills}</div>`;
+    const label = sources.length === 1 ? "Source" : "Further reading";
+    return `
+      <div class="sources">
+        <p class="sources-heading">
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" width="12" height="12" aria-hidden="true"><path d="M4 3.5A1.5 1.5 0 0 1 5.5 2H15a1 1 0 0 1 1 1v12a1 1 0 0 1-1 1H5.5A1.5 1.5 0 0 1 4 14.5v-11Zm2 .5v10h8V4H6Z"/><path d="M7.5 6.5h5v1h-5v-1Zm0 2.5h5v1h-5V9Z"/></svg>
+          ${label}
+        </p>
+        <div class="sources-list">${pills}</div>
+      </div>
+    `;
   }
 
   function renderAssistantMessage(msg) {
@@ -124,13 +235,16 @@
       ? "border border-amber-200 bg-amber-50 text-amber-900"
       : "border border-slate-200 bg-white text-slate-900";
     const sources = !isFallback ? renderSourcePills(msg.sources) : "";
+    const body = isFallback
+      ? `<p class="whitespace-pre-wrap break-words">${escapeHtml(msg.content)}</p>`
+      : `<div class="markdown">${renderMarkdown(msg.content)}</div>`;
     return `
       <div class="fade-in flex justify-start">
         <div class="max-w-[85%]">
           <div class="rounded-2xl ${bubbleClasses} px-4 py-2.5 shadow-sm">
-            <p class="whitespace-pre-wrap break-words">${escapeHtml(msg.content)}</p>
+            ${body}
+            ${sources}
           </div>
-          ${sources}
         </div>
       </div>
     `;
