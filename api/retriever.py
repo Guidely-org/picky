@@ -19,23 +19,10 @@ class Retriever:
         self._embeddings = embeddings
         self._pinecone = pinecone
 
-    def retrieve(
-        self,
-        question: str,
-        top_k: int,
-        tools_filter: list[str] | None = None,
-    ) -> list[dict]:
+    def retrieve(self, question: str, top_k: int) -> list[dict]:
         embedding = self._embeddings.embed_query(question)
 
-        filter_dict: dict | None = None
-        if tools_filter:
-            filter_dict = {"tool_name": {"$in": tools_filter}}
-
-        results = self._pinecone.query(
-            embedding=embedding,
-            top_k=top_k,
-            filter=filter_dict,
-        )
+        results = self._pinecone.query(embedding=embedding, top_k=top_k)
 
         top_score = results[0]["score"] if results else None
         logger.debug(

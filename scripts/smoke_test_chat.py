@@ -113,25 +113,6 @@ def main() -> int:
                 f"off-topic: expected sources=[], got {body.get('sources')!r}"
             )
 
-    # --- filter on cursor only ------------------------------------------
-    payload = {
-        "question": "How does it handle a monorepo?",
-        "tools": ["cursor"],
-    }
-    status, body = _post_chat_with_cold_start_retry(client, payload)
-    _print_chat("Cursor-filtered question", payload, status, body)
-
-    if status != 200:
-        failures.append(f"filter: expected 200, got {status} body={body}")
-    else:
-        for s in body.get("sources") or []:
-            if s.get("tool_name") != "cursor":
-                failures.append(
-                    f"filter: source with tool_name={s.get('tool_name')!r} "
-                    "leaked past the cursor filter"
-                )
-                break
-
     if failures:
         print("\nFAIL:", file=sys.stderr)
         for f in failures:

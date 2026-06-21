@@ -46,7 +46,6 @@ generator = Generator()
 
 class ChatRequest(BaseModel):
     question: str = Field(..., min_length=1, max_length=2000)
-    tools: list[str] | None = None
 
 
 class Source(BaseModel):
@@ -107,7 +106,6 @@ def chat(req: ChatRequest) -> ChatResponse:
     chunks = retriever.retrieve(
         req.question,
         top_k=settings.RETRIEVAL_TOP_K,
-        tools_filter=req.tools,
     )
 
     top_score = chunks[0]["score"] if chunks else None
