@@ -11,10 +11,13 @@ class Settings(BaseSettings):
         extra="ignore",
     )
 
-    # Hugging Face serverless inference
+    # Hugging Face serverless inference — embeddings only (ingestion + query).
     HF_TOKEN: str
     HF_EMBEDDING_MODEL: str = "BAAI/bge-large-en-v1.5"
-    HF_GENERATION_MODEL: str = "Qwen/Qwen3-4B-Instruct-2507"
+
+    # OpenAI — answer generation (chat completions).
+    OPENAI_API_KEY: str
+    OPENAI_GENERATION_MODEL: str = "gpt-4o-mini"
 
     # Pinecone
     PINECONE_API_KEY: str

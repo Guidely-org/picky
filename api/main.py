@@ -122,8 +122,8 @@ def chat(req: ChatRequest) -> ChatResponse:
     except Exception:  # noqa: BLE001
         logger.exception("generation failed")
         raise HTTPException(
-            status_code=503,
-            detail="The generation model is warming up. Please try again in a few seconds.",
+            status_code=502,
+            detail="The generation service is temporarily unavailable. Please try again.",
         )
 
     sources = _dedupe_sources(chunks)

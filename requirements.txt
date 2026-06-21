@@ -7,7 +7,8 @@ uvicorn[standard]>=0.30.0
 
 # RAG: embeddings, vector store, text splitting
 langchain-text-splitters>=0.3.0
-langchain-huggingface>=0.1.0
+langchain-huggingface>=0.1.0   # embeddings only (BAAI/bge-large-en-v1.5)
+langchain-openai>=0.2.0        # answer generation (chat completions)
 langchain-pinecone>=0.2.0
 pinecone>=5.0.0
 
